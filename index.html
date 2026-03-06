@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artists · Exhibition</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: monospace; font-size: 13px; background: #fff; color: #111; padding: 16px; }
+
+#topbar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+h1 { font-size: 18px; margin-right: 4px; }
+#searchInput { padding: 5px 8px; border: 1px solid #ccc; font-family: monospace; font-size: 13px; width: 200px; }
+
+button { font-family: monospace; font-size: 12px; padding: 5px 11px; cursor: pointer; border: 1px solid #999; background: #f5f5f5; }
+button:hover { background: #e0e0e0; }
+button:disabled { opacity: 0.5; cursor: default; }
+.btn-primary { background: #111; color: #fff; border-color: #111; }
+.btn-primary:hover { background: #333; }
+.btn-small { padding: 3px 9px; font-size: 11px; }
+
+#mode-bar {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 14px; padding: 8px 12px;
+  border: 1px solid #ddd; background: #fafafa;
+  font-size: 12px; max-width: 680px;
+}
+#mode-bar.editing { border-color: #f0a500; background: #fffbe6; }
+
+#status { font-size: 11px; color: #888; }
+
+#grid { display: flex; flex-direction: column; gap: 3px; max-width: 680px; }
+
+/* CARD */
+.card { border: 1px solid #ccc; background: #fff; }
+.card.drag-over { border: 2px dashed #555; }
+.card.dragging { opacity: 0.35; }
+
+.card-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-bottom: 1px solid #eee;
+  background: #fafafa;
+}
+.drag-dots { color: #bbb; font-size: 16px; letter-spacing: 1px; user-select: none; cursor: grab; }
+.name-input {
+  font-family: monospace; font-size: 15px; font-weight: bold;
+  border: none; outline: none; background: transparent; flex: 1; min-width: 0;
+}
+.name-input[readonly] { cursor: default; }
+.del-btn { border: 1px solid #f99; color: #c00; background: #fff7f7; padding: 3px 8px; font-size: 11px; margin-left: auto; }
+.del-btn:hover { background: #fee; }
+
+/* PHOTOS */
+.photos-row {
+  display: flex; gap: 4px; padding: 8px 10px;
+  overflow-x: auto; background: #f5f5f5;
+  min-height: 88px; align-items: flex-start;
+}
+.photo-wrap { position: relative; flex-shrink: 0; }
+.photo-wrap img { height: 76px; width: auto; display: block; cursor: zoom-in; border: 1px solid #ddd; }
+.rm-photo {
+  position: absolute; top: 0; right: 0;
+  background: rgba(0,0,0,0.55); color: #fff;
+  border: none; font-size: 11px; padding: 1px 5px; cursor: pointer; line-height: 1.5;
+}
+.no-photos { color: #aaa; font-size: 12px; display: flex; align-items: center; gap: 8px; width: 100%; }
+.add-photo-btn { font-size: 11px; padding: 3px 8px; }
+.uploading-label { font-size: 11px; color: #888; }
+
+/* CONTACTS */
+.contacts { padding: 7px 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.handle-link {
+  font-family: monospace; font-size: 12px; text-decoration: none;
+  padding: 3px 8px; border: 1px solid #ccc; color: #111; white-space: nowrap;
+}
+.handle-link:hover { background: #f0f0f0; }
+.link-tg { border-color: #2aabee; color: #0088cc; }
+.link-ig { border-color: #c13584; color: #c13584; }
+.link-fb { border-color: #1877f2; color: #1877f2; }
+.link-em { border-color: #34a853; color: #1a7a32; }
+
+/* FIELDS */
+.fields { padding: 6px 10px 4px; display: grid; grid-template-columns: 50px 1fr; gap: 4px 6px; align-items: center; }
+.fields label { font-size: 11px; color: #888; text-transform: uppercase; }
+.fields input {
+  font-family: monospace; font-size: 12px; border: none;
+  border-bottom: 1px solid #ddd; outline: none; padding: 2px 4px;
+  width: 100%; background: transparent;
+}
+.fields input:focus { border-color: #555; }
+.fields input[readonly] { color: #555; cursor: default; }
+
+/* NOTES */
+.notes-wrap { padding: 0 10px 10px; }
+.notes-display {
+  font-size: 12px; color: #555; cursor: pointer;
+  padding: 5px 0; min-height: 26px;
+  border-top: 1px solid #eee; white-space: pre-wrap; line-height: 1.5;
+}
+.notes-display.empty { color: #bbb; font-style: italic; }
+.notes-display.ro { cursor: default; }
+.notes-edit {
+  display: none; width: 100%; font-family: monospace; font-size: 12px;
+  border: 1px solid #ddd; padding: 5px; margin-top: 4px;
+  resize: vertical; min-height: 56px; outline: none;
+}
+
+/* MODAL */
+.overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100; padding: 16px;
+}
+.overlay.hidden { display: none; }
+.modal { background: #fff; border: 1px solid #ccc; padding: 22px; width: 100%; max-width: 400px; }
+.modal h2 { font-size: 15px; margin-bottom: 14px; }
+.modal .field { margin-bottom: 10px; }
+.modal label { display: block; font-size: 11px; color: #888; margin-bottom: 3px; text-transform: uppercase; }
+.modal input, .modal textarea {
+  width: 100%; font-family: monospace; font-size: 13px;
+  border: 1px solid #ccc; padding: 6px 8px; outline: none;
+}
+.modal input:focus, .modal textarea:focus { border-color: #555; }
+.modal textarea { resize: vertical; min-height: 56px; }
+.modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+
+/* PASSWORD MODAL */
+#pw-modal input { letter-spacing: 2px; }
+#pw-error { color: #c00; font-size: 11px; margin-top: 6px; display: none; }
+
+/* LIGHTBOX */
+.lightbox {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.92);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200; cursor: zoom-out;
+}
+.lightbox.hidden { display: none; }
+.lightbox img { max-width: 96vw; max-height: 96vh; object-fit: contain; }
+
+.empty-state { color: #aaa; padding: 40px 0; font-size: 13px; }
+
+@media (max-width: 500px) {
+  body { padding: 10px; }
+  #searchInput { width: 140px; }
+}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <h1>Artists</h1>
+  <input type="text" id="searchInput" placeholder="Search…" oninput="renderAll()" />
+  <span id="status"></span>
+</div>
+
+<!-- Mode bar -->
+<div id="mode-bar">
+  <span id="mode-label">👁 View only</span>
+  <button class="btn-small" id="mode-btn" onclick="handleModeBtn()">🔑 Enter edit mode</button>
+</div>
+
+<div id="grid"></div>
+
+<!-- Add Artist Modal -->
+<div class="overlay hidden" id="overlay">
+  <div class="modal">
+    <h2>New Artist</h2>
+    <div class="field"><label>Name</label><input id="mName" placeholder="Full name" /></div>
+    <div class="field"><label>Telegram (no @)</label><input id="mTg" placeholder="username" /></div>
+    <div class="field"><label>Instagram (no @)</label><input id="mIg" placeholder="username" /></div>
+    <div class="field"><label>Facebook (username)</label><input id="mFb" placeholder="username" /></div>
+    <div class="field"><label>Email</label><input id="mEmail" type="email" placeholder="artist@example.com" /></div>
+    <div class="field"><label>Notes</label><textarea id="mNotes" placeholder="Artwork info, size, materials…"></textarea></div>
+    <div class="modal-btns">
+      <button onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="addArtist()">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Password Modal -->
+<div class="overlay hidden" id="pw-overlay">
+  <div class="modal" id="pw-modal">
+    <h2>Enter password</h2>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="pwInput" placeholder="••••••••"
+        onkeydown="if(event.key==='Enter') checkPassword()" />
+    </div>
+    <div id="pw-error">Wrong password</div>
+    <div class="modal-btns">
+      <button onclick="closePwModal()">Cancel</button>
+      <button class="btn-primary" onclick="checkPassword()">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox hidden" id="lightbox" onclick="closeLightbox()">
+  <img id="lbImg" src="" alt="" />
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getFirestore, collection, doc,
+  onSnapshot, setDoc, deleteDoc, updateDoc
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ── Config ────────────────────────────────────────────────────────────────────
+const EDIT_PASSWORD = "exhibition2025"; // ← CHANGE THIS PASSWORD
+const CLOUD  = 'dkaxgg50l';
+const PRESET = 'Exhibit';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBW2oP-fUQzpCUXQzgiRUfVp6Ixd5j_YwQ",
+  authDomain: "exhibition-d37b2.firebaseapp.com",
+  projectId: "exhibition-d37b2",
+  storageBucket: "exhibition-d37b2.firebasestorage.app",
+  messagingSenderId: "305692130597",
+  appId: "1:305692130597:web:aad1432eedeae3c5ef6ecc"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+const col = collection(db, "artists");
+
+// ── Edit mode state ───────────────────────────────────────────────────────────
+let editMode = false; // readonly by default
+
+function setEditMode(val) {
+  editMode = val;
+  const bar  = document.getElementById('mode-bar');
+  const lbl  = document.getElementById('mode-label');
+  const btn  = document.getElementById('mode-btn');
+  if (editMode) {
+    bar.classList.add('editing');
+    lbl.textContent = '✏️ Edit mode';
+    btn.textContent = '🔒 Lock';
+  } else {
+    bar.classList.remove('editing');
+    lbl.textContent = '👁 View only';
+    btn.textContent = '🔑 Enter edit mode';
+  }
+  renderAll();
+}
+
+window.handleModeBtn = () => {
+  if (editMode) {
+    setEditMode(false);
+  } else {
+    openPwModal();
+  }
+};
+
+// ── Password modal ────────────────────────────────────────────────────────────
+window.openPwModal = () => {
+  document.getElementById('pw-overlay').classList.remove('hidden');
+  document.getElementById('pwInput').value = '';
+  document.getElementById('pw-error').style.display = 'none';
+  setTimeout(() => document.getElementById('pwInput').focus(), 50);
+};
+window.closePwModal = () => {
+  document.getElementById('pw-overlay').classList.add('hidden');
+};
+window.checkPassword = () => {
+  const val = document.getElementById('pwInput').value;
+  if (val === EDIT_PASSWORD) {
+    closePwModal();
+    setEditMode(true);
+  } else {
+    document.getElementById('pw-error').style.display = 'block';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+};
+
+// ── Cloudinary upload ─────────────────────────────────────────────────────────
+async function uploadToCloudinary(file) {
+  const resized = await resizeImage(file, 900);
+  const fd = new FormData();
+  fd.append('file', resized);
+  fd.append('upload_preset', PRESET);
+  const res  = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/image/upload`, { method: 'POST', body: fd });
+  const data = await res.json();
+  if (!data.secure_url) throw new Error(data.error?.message || 'Upload failed');
+  return data.secure_url;
+}
+
+function resizeImage(file, maxPx) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, maxPx / Math.max(img.width, img.height));
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(b => resolve(b), 'image/jpeg', 0.82);
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+// ── Firestore state ───────────────────────────────────────────────────────────
+let artists = [];
+
+onSnapshot(col, snap => {
+  artists = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  artists.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  renderAll();
+  setStatus('');
+});
+
+function setStatus(msg) { document.getElementById('status').textContent = msg; }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── Add artist modal ──────────────────────────────────────────────────────────
+window.openModal  = () => {
+  document.getElementById('overlay').classList.remove('hidden');
+  document.getElementById('mName').focus();
+};
+window.closeModal = () => {
+  document.getElementById('overlay').classList.add('hidden');
+  ['mName','mTg','mIg','mFb','mEmail','mNotes'].forEach(id => document.getElementById(id).value = '');
+};
+document.getElementById('overlay').addEventListener('click', e => {
+  if (e.target.id === 'overlay') window.closeModal();
+});
+document.getElementById('pw-overlay').addEventListener('click', e => {
+  if (e.target.id === 'pw-overlay') window.closePwModal();
+});
+
+window.addArtist = async () => {
+  if (!editMode) return;
+  const name = document.getElementById('mName').value.trim();
+  if (!name) return document.getElementById('mName').focus();
+  const maxOrder = artists.reduce((m, a) => Math.max(m, a.order ?? 0), 0);
+  await setDoc(doc(db, 'artists', uid()), {
+    name,
+    tg:    document.getElementById('mTg').value.trim().replace(/^@/,''),
+    ig:    document.getElementById('mIg').value.trim().replace(/^@/,''),
+    fb:    document.getElementById('mFb').value.trim().replace(/^@/,''),
+    email: document.getElementById('mEmail').value.trim(),
+    notes: document.getElementById('mNotes').value.trim(),
+    photos: [],
+    order: maxOrder + 1
+  });
+  window.closeModal();
+};
+
+// ── Field updates ─────────────────────────────────────────────────────────────
+window.updateField = async (id, field, val) => {
+  if (!editMode) return;
+  await updateDoc(doc(db, 'artists', id), { [field]: val.replace(/^@/,'') });
+};
+window.updateEmail = async (id, val) => {
+  if (!editMode) return;
+  await updateDoc(doc(db, 'artists', id), { email: val });
+};
+
+window.editNotes = (el) => {
+  if (!editMode) return;
+  const ta = el.nextElementSibling;
+  el.style.display = 'none';
+  ta.style.display = 'block';
+  ta.focus();
+};
+window.saveNotes = async (ta, id) => {
+  await updateDoc(doc(db, 'artists', id), { notes: ta.value });
+  const disp = ta.previousElementSibling;
+  disp.textContent = ta.value || 'click to add notes…';
+  disp.className = 'notes-display' + (ta.value ? '' : ' empty');
+  disp.style.display = '';
+  ta.style.display = 'none';
+};
+
+window.deleteArtist = async (id) => {
+  if (!editMode) return;
+  if (!confirm('Remove artist?')) return;
+  await deleteDoc(doc(db, 'artists', id));
+};
+
+// ── Photos ────────────────────────────────────────────────────────────────────
+let _inp = null;
+
+window.addPhoto = (artistId) => {
+  if (!editMode) return;
+  if (_inp) { try { document.body.removeChild(_inp); } catch(e){} }
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+  inp.style.cssText = 'position:fixed;top:-999px;left:-999px;';
+  document.body.appendChild(inp);
+  _inp = inp;
+
+  inp.addEventListener('change', async () => {
+    const files = Array.from(inp.files);
+    if (!files.length) { document.body.removeChild(inp); return; }
+    const a = artists.find(x => x.id === artistId);
+    if (!a) { document.body.removeChild(inp); return; }
+
+    setStatus(`Uploading ${files.length} photo${files.length > 1 ? 's' : ''}…`);
+    try {
+      const urls = await Promise.all(files.map(f => uploadToCloudinary(f)));
+      await updateDoc(doc(db, 'artists', artistId), { photos: [...(a.photos||[]), ...urls] });
+      setStatus('');
+    } catch(err) {
+      setStatus('');
+      alert('Upload error: ' + err.message);
+    }
+    try { document.body.removeChild(inp); } catch(e){}
+    _inp = null;
+  });
+
+  setTimeout(() => inp.click(), 10);
+};
+
+window.removePhoto = async (artistId, idx) => {
+  if (!editMode) return;
+  const a = artists.find(x => x.id === artistId);
+  if (!a) return;
+  const photos = [...(a.photos||[])];
+  photos.splice(idx, 1);
+  await updateDoc(doc(db, 'artists', artistId), { photos });
+};
+
+// ── Lightbox ──────────────────────────────────────────────────────────────────
+window.openLightbox = (src) => {
+  document.getElementById('lbImg').src = src;
+  document.getElementById('lightbox').classList.remove('hidden');
+};
+window.closeLightbox = () => document.getElementById('lightbox').classList.add('hidden');
+
+// ── Drag & drop reorder ───────────────────────────────────────────────────────
+let dragId = null;
+
+window.onDragStart = (e, id) => {
+  if (!editMode) return;
+  if (['INPUT','TEXTAREA','BUTTON','A'].includes(e.target.tagName)) { e.preventDefault(); return; }
+  dragId = id;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', id);
+  setTimeout(() => document.querySelector(`[data-id="${id}"]`)?.classList.add('dragging'), 0);
+};
+window.onDragEnd = () => {
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('dragging','drag-over'));
+  dragId = null;
+};
+window.onDragOver = (e, id) => {
+  e.preventDefault();
+  if (id === dragId) return;
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('drag-over'));
+  document.querySelector(`[data-id="${id}"]`)?.classList.add('drag-over');
+};
+window.onDrop = async (e, targetId) => {
+  e.preventDefault();
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('drag-over','dragging'));
+  if (!dragId || dragId === targetId) return;
+  const fi = artists.findIndex(a => a.id === dragId);
+  const ti = artists.findIndex(a => a.id === targetId);
+  const reordered = [...artists];
+  const [item] = reordered.splice(fi, 1);
+  reordered.splice(ti, 0, item);
+  await Promise.all(reordered.map((a, i) => updateDoc(doc(db, 'artists', a.id), { order: i })));
+};
+
+// ── Build HTML ────────────────────────────────────────────────────────────────
+function buildPhotos(a) {
+  const imgs = (a.photos||[]).map((p, idx) => `
+    <div class="photo-wrap">
+      <img src="${esc(p)}" onclick="openLightbox(this.getAttribute('src'))" />
+      ${editMode ? `<button class="rm-photo" onclick="removePhoto('${a.id}',${idx})">x</button>` : ''}
+    </div>`).join('');
+
+  const addBtn = editMode
+    ? `<button class="add-photo-btn" onclick="addPhoto('${a.id}')">${(a.photos||[]).length ? '+ photo' : '+ add photos'}</button>`
+    : '';
+
+  const inner = (a.photos||[]).length
+    ? imgs + addBtn
+    : editMode
+      ? `<span class="no-photos">No photos &nbsp; ${addBtn}</span>`
+      : `<span class="no-photos">No photos</span>`;
+
+  return `<div class="photos-row">${inner}</div>`;
+}
+
+function buildContacts(a) {
+  let h = '';
+  if (a.tg)    h += `<a class="handle-link link-tg" href="https://t.me/${encodeURIComponent(a.tg)}" target="_blank">TG @${esc(a.tg)}</a>`;
+  if (a.ig)    h += `<a class="handle-link link-ig" href="https://instagram.com/${encodeURIComponent(a.ig)}" target="_blank">IG @${esc(a.ig)}</a>`;
+  if (a.fb)    h += `<a class="handle-link link-fb" href="https://facebook.com/${encodeURIComponent(a.fb)}" target="_blank">FB ${esc(a.fb)}</a>`;
+  if (a.email) h += `<a class="handle-link link-em" href="https://mail.google.com/mail/u/0/#search/from%3A${encodeURIComponent(a.email)}" target="_blank">✉ ${esc(a.email)}</a>`;
+  return h;
+}
+
+function buildCard(a) {
+  return `<div class="card" data-id="${a.id}"
+    draggable="${editMode}"
+    ondragstart="onDragStart(event,'${a.id}')"
+    ondragend="onDragEnd()"
+    ondragover="onDragOver(event,'${a.id}')"
+    ondrop="onDrop(event,'${a.id}')">
+
+    <div class="card-header">
+      ${editMode ? `<span class="drag-dots" title="Drag to reorder">⠿⠿</span>` : ''}
+      <input class="name-input" value="${esc(a.name)}" placeholder="Name"
+        ${editMode ? `onchange="updateField('${a.id}','name',this.value)"` : 'readonly'} />
+      ${editMode ? `<button class="del-btn" onclick="deleteArtist('${a.id}')">remove</button>` : ''}
+    </div>
+
+    ${buildPhotos(a)}
+
+    <div class="contacts">${buildContacts(a)}</div>
+
+    ${editMode ? `<div class="fields">
+      <label>TG</label>
+      <input value="${esc(a.tg||'')}" placeholder="telegram"
+        onchange="updateField('${a.id}','tg',this.value)" />
+      <label>IG</label>
+      <input value="${esc(a.ig||'')}" placeholder="instagram"
+        onchange="updateField('${a.id}','ig',this.value)" />
+      <label>FB</label>
+      <input value="${esc(a.fb||'')}" placeholder="facebook"
+        onchange="updateField('${a.id}','fb',this.value)" />
+      <label>Email</label>
+      <input value="${esc(a.email||'')}" placeholder="email" type="email"
+        onchange="updateEmail('${a.id}',this.value)" />
+    </div>` : ''}
+
+    <div class="notes-wrap">
+      <div class="notes-display${a.notes ? '' : ' empty'}${editMode ? '' : ' ro'}"
+        onclick="editNotes(this)">${esc(a.notes) || (editMode ? 'click to add notes…' : '')}</div>
+      ${editMode ? `<textarea class="notes-edit"
+        onblur="saveNotes(this,'${a.id}')">${esc(a.notes||'')}</textarea>` : ''}
+    </div>
+  </div>`;
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+window.renderAll = () => {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const list = artists.filter(a =>
+    (a.name||'').toLowerCase().includes(q) ||
+    (a.tg||'').toLowerCase().includes(q) ||
+    (a.ig||'').toLowerCase().includes(q) ||
+    (a.fb||'').toLowerCase().includes(q) ||
+    (a.email||'').toLowerCase().includes(q)
+  );
+
+  // Show/hide Add button
+  const addBtn = document.getElementById('topbar').querySelector('.btn-primary');
+  if (addBtn) addBtn.remove();
+  if (editMode) {
+    const btn = document.createElement('button');
+    btn.className = 'btn-primary';
+    btn.textContent = '+ Add Artist';
+    btn.onclick = window.openModal;
+    document.getElementById('topbar').appendChild(btn);
+  }
+
+  const grid = document.getElementById('grid');
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-state">${artists.length ? 'No results.' : 'No artists yet.'}</div>`;
+    return;
+  }
+  grid.innerHTML = list.map(buildCard).join('');
+};
+
+// ── Keyboard ──────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { window.closeModal(); window.closePwModal(); window.closeLightbox(); }
+});
+
+setStatus('Connecting…');
+</script>
+</body>
+</html>
