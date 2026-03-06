@@ -10,36 +10,54 @@ body { font-family: monospace; font-size: 13px; background: #fff; color: #111; p
 
 #topbar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
 h1 { font-size: 18px; margin-right: 4px; }
-#searchInput { padding: 5px 8px; border: 1px solid #ccc; font-family: monospace; font-size: 13px; width: 200px; }
-
+#searchInput { padding: 5px 8px; border: 1px solid #ccc; font-family: monospace; font-size: 13px; width: 180px; }
 button { font-family: monospace; font-size: 12px; padding: 5px 11px; cursor: pointer; border: 1px solid #999; background: #f5f5f5; }
 button:hover { background: #e0e0e0; }
 button:disabled { opacity: 0.5; cursor: default; }
 .btn-primary { background: #111; color: #fff; border-color: #111; }
 .btn-primary:hover { background: #333; }
 .btn-small { padding: 3px 9px; font-size: 11px; }
+.btn-warn { border-color: #e07000; color: #e07000; background: #fff8f0; }
+.btn-warn:hover { background: #ffe8c0; }
+.btn-restore { border-color: #090; color: #060; background: #f0fff0; }
+.btn-restore:hover { background: #d0ffd0; }
 
 #mode-bar {
   display: flex; align-items: center; gap: 10px;
   margin-bottom: 14px; padding: 8px 12px;
   border: 1px solid #ddd; background: #fafafa;
-  font-size: 12px; max-width: 680px;
+  font-size: 12px; max-width: 760px; flex-wrap: wrap;
 }
 #mode-bar.editing { border-color: #f0a500; background: #fffbe6; }
 
-#status { font-size: 11px; color: #888; }
+#status { font-size: 11px; color: #888; margin-left: auto; }
 
-#grid { display: flex; flex-direction: column; gap: 3px; max-width: 680px; }
+/* TABS */
+#tabs { display: flex; gap: 0; margin-bottom: 14px; max-width: 760px; border-bottom: 2px solid #ddd; }
+.tab {
+  padding: 6px 18px; font-family: monospace; font-size: 12px;
+  cursor: pointer; border: none; background: none; color: #888;
+  border-bottom: 2px solid transparent; margin-bottom: -2px;
+}
+.tab:hover { color: #111; }
+.tab.active { color: #111; border-bottom-color: #111; font-weight: bold; }
+.tab-badge {
+  display: inline-block; background: #e00; color: #fff;
+  font-size: 10px; padding: 0 5px; border-radius: 8px; margin-left: 4px;
+}
+
+#grid { display: flex; flex-direction: column; gap: 3px; max-width: 760px; }
+#trash-grid { display: flex; flex-direction: column; gap: 3px; max-width: 760px; display: none; }
 
 /* CARD */
 .card { border: 1px solid #ccc; background: #fff; }
 .card.drag-over { border: 2px dashed #555; }
 .card.dragging { opacity: 0.35; }
+.card.trash-card { border-color: #ddd; background: #fafafa; opacity: 0.85; }
 
 .card-header {
   display: flex; align-items: center; gap: 8px;
-  padding: 8px 10px; border-bottom: 1px solid #eee;
-  background: #fafafa;
+  padding: 8px 10px; border-bottom: 1px solid #eee; background: #fafafa;
 }
 .drag-dots { color: #bbb; font-size: 16px; letter-spacing: 1px; user-select: none; cursor: grab; }
 .name-input {
@@ -47,14 +65,15 @@ button:disabled { opacity: 0.5; cursor: default; }
   border: none; outline: none; background: transparent; flex: 1; min-width: 0;
 }
 .name-input[readonly] { cursor: default; }
-.del-btn { border: 1px solid #f99; color: #c00; background: #fff7f7; padding: 3px 8px; font-size: 11px; margin-left: auto; }
+.del-btn { border: 1px solid #f99; color: #c00; background: #fff7f7; padding: 3px 8px; font-size: 11px; }
 .del-btn:hover { background: #fee; }
+.history-btn { border: 1px solid #aad; color: #336; background: #f0f4ff; padding: 3px 8px; font-size: 11px; }
+.history-btn:hover { background: #dde8ff; }
 
 /* PHOTOS */
 .photos-row {
   display: flex; gap: 4px; padding: 8px 10px;
-  overflow-x: auto; background: #f5f5f5;
-  min-height: 88px; align-items: flex-start;
+  overflow-x: auto; background: #f5f5f5; min-height: 88px; align-items: flex-start;
 }
 .photo-wrap { position: relative; flex-shrink: 0; }
 .photo-wrap img { height: 76px; width: auto; display: block; cursor: zoom-in; border: 1px solid #ddd; }
@@ -65,7 +84,6 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 .no-photos { color: #aaa; font-size: 12px; display: flex; align-items: center; gap: 8px; width: 100%; }
 .add-photo-btn { font-size: 11px; padding: 3px 8px; }
-.uploading-label { font-size: 11px; color: #888; }
 
 /* CONTACTS */
 .contacts { padding: 7px 10px; display: flex; gap: 6px; flex-wrap: wrap; }
@@ -84,8 +102,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .fields label { font-size: 11px; color: #888; text-transform: uppercase; }
 .fields input {
   font-family: monospace; font-size: 12px; border: none;
-  border-bottom: 1px solid #ddd; outline: none; padding: 2px 4px;
-  width: 100%; background: transparent;
+  border-bottom: 1px solid #ddd; outline: none; padding: 2px 4px; width: 100%; background: transparent;
 }
 .fields input:focus { border-color: #555; }
 .fields input[readonly] { color: #555; cursor: default; }
@@ -93,47 +110,54 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* NOTES */
 .notes-wrap { padding: 0 10px 10px; }
 .notes-display {
-  font-size: 12px; color: #555; cursor: pointer;
-  padding: 5px 0; min-height: 26px;
+  font-size: 12px; color: #555; cursor: pointer; padding: 5px 0; min-height: 26px;
   border-top: 1px solid #eee; white-space: pre-wrap; line-height: 1.5;
 }
 .notes-display.empty { color: #bbb; font-style: italic; }
 .notes-display.ro { cursor: default; }
 .notes-edit {
   display: none; width: 100%; font-family: monospace; font-size: 12px;
-  border: 1px solid #ddd; padding: 5px; margin-top: 4px;
-  resize: vertical; min-height: 56px; outline: none;
+  border: 1px solid #ddd; padding: 5px; margin-top: 4px; resize: vertical; min-height: 56px; outline: none;
 }
+
+/* HISTORY PANEL */
+.history-panel {
+  border-top: 1px solid #dde; background: #f8f8ff;
+  padding: 10px; display: none;
+}
+.history-panel.open { display: block; }
+.history-panel h4 { font-size: 11px; color: #336; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+.history-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 0; border-bottom: 1px solid #e8e8f0; font-size: 11px;
+}
+.history-item:last-child { border-bottom: none; }
+.history-time { color: #999; min-width: 130px; flex-shrink: 0; }
+.history-summary { color: #333; flex: 1; line-height: 1.4; }
+.history-restore { font-size: 10px; padding: 2px 7px; border: 1px solid #090; color: #060; background: #f0fff0; flex-shrink: 0; }
+.history-restore:hover { background: #d0ffd0; }
+
+/* TRASH CARD footer */
+.trash-footer { padding: 8px 10px; display: flex; gap: 8px; align-items: center; border-top: 1px solid #eee; background: #fafafa; }
+.trash-date { font-size: 11px; color: #aaa; }
 
 /* MODAL */
 .overlay {
   position: fixed; inset: 0; background: rgba(0,0,0,0.4);
-  display: flex; align-items: center; justify-content: center;
-  z-index: 100; padding: 16px;
+  display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px;
 }
 .overlay.hidden { display: none; }
 .modal { background: #fff; border: 1px solid #ccc; padding: 22px; width: 100%; max-width: 400px; }
 .modal h2 { font-size: 15px; margin-bottom: 14px; }
 .modal .field { margin-bottom: 10px; }
 .modal label { display: block; font-size: 11px; color: #888; margin-bottom: 3px; text-transform: uppercase; }
-.modal input, .modal textarea {
-  width: 100%; font-family: monospace; font-size: 13px;
-  border: 1px solid #ccc; padding: 6px 8px; outline: none;
-}
-.modal input:focus, .modal textarea:focus { border-color: #555; }
+.modal input, .modal textarea { width: 100%; font-family: monospace; font-size: 13px; border: 1px solid #ccc; padding: 6px 8px; outline: none; }
 .modal textarea { resize: vertical; min-height: 56px; }
 .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
-
-/* PASSWORD MODAL */
-#pw-modal input { letter-spacing: 2px; }
 #pw-error { color: #c00; font-size: 11px; margin-top: 6px; display: none; }
 
 /* LIGHTBOX */
-.lightbox {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.92);
-  display: flex; align-items: center; justify-content: center;
-  z-index: 200; cursor: zoom-out;
-}
+.lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.92); display: flex; align-items: center; justify-content: center; z-index: 200; cursor: zoom-out; }
 .lightbox.hidden { display: none; }
 .lightbox img { max-width: 96vw; max-height: 96vh; object-fit: contain; }
 
@@ -141,7 +165,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 @media (max-width: 500px) {
   body { padding: 10px; }
-  #searchInput { width: 140px; }
+  #searchInput { width: 130px; }
 }
 </style>
 </head>
@@ -153,13 +177,18 @@ button:disabled { opacity: 0.5; cursor: default; }
   <span id="status"></span>
 </div>
 
-<!-- Mode bar -->
 <div id="mode-bar">
   <span id="mode-label">👁 View only</span>
   <button class="btn-small" id="mode-btn" onclick="handleModeBtn()">🔑 Enter edit mode</button>
 </div>
 
+<div id="tabs">
+  <button class="tab active" onclick="showTab('artists')">Artists</button>
+  <button class="tab" id="trash-tab" onclick="showTab('trash')">🗑 Trash <span class="tab-badge" id="trash-badge" style="display:none">0</span></button>
+</div>
+
 <div id="grid"></div>
+<div id="trash-grid"></div>
 
 <!-- Add Artist Modal -->
 <div class="overlay hidden" id="overlay">
@@ -180,7 +209,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 <!-- Password Modal -->
 <div class="overlay hidden" id="pw-overlay">
-  <div class="modal" id="pw-modal">
+  <div class="modal">
     <h2>Enter password</h2>
     <div class="field">
       <label>Password</label>
@@ -204,13 +233,14 @@ button:disabled { opacity: 0.5; cursor: default; }
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {
   getFirestore, collection, doc,
-  onSnapshot, setDoc, deleteDoc, updateDoc
+  onSnapshot, setDoc, deleteDoc, updateDoc, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // ── Config ────────────────────────────────────────────────────────────────────
-const EDIT_PASSWORD = "exhibition2025"; // ← CHANGE THIS PASSWORD
+const EDIT_PASSWORD = "exhibition2025"; // ← CHANGE THIS
 const CLOUD  = 'dkaxgg50l';
 const PRESET = 'Exhibit';
+const MAX_HISTORY = 10;
 
 const firebaseConfig = {
   apiKey: "AIzaSyBW2oP-fUQzpCUXQzgiRUfVp6Ixd5j_YwQ",
@@ -221,53 +251,52 @@ const firebaseConfig = {
   appId: "1:305692130597:web:aad1432eedeae3c5ef6ecc"
 };
 
-const app = initializeApp(firebaseConfig);
-const db  = getFirestore(app);
-const col = collection(db, "artists");
+const app   = initializeApp(firebaseConfig);
+const db    = getFirestore(app);
+const col   = collection(db, 'artists');
+const trash = collection(db, 'artists_trash');
 
-// ── Edit mode state ───────────────────────────────────────────────────────────
-let editMode = false; // readonly by default
+// ── State ─────────────────────────────────────────────────────────────────────
+let artists     = [];
+let trashItems  = [];
+let editMode    = false;
+let currentTab  = 'artists';
 
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+window.showTab = (tab) => {
+  currentTab = tab;
+  document.getElementById('grid').style.display       = tab === 'artists' ? '' : 'none';
+  document.getElementById('trash-grid').style.display = tab === 'trash'   ? 'flex' : 'none';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab')[tab === 'artists' ? 0 : 1].classList.add('active');
+  if (tab === 'trash') renderTrash();
+};
+
+// ── Edit mode ─────────────────────────────────────────────────────────────────
 function setEditMode(val) {
   editMode = val;
-  const bar  = document.getElementById('mode-bar');
-  const lbl  = document.getElementById('mode-label');
-  const btn  = document.getElementById('mode-btn');
-  if (editMode) {
-    bar.classList.add('editing');
-    lbl.textContent = '✏️ Edit mode';
-    btn.textContent = '🔒 Lock';
-  } else {
-    bar.classList.remove('editing');
-    lbl.textContent = '👁 View only';
-    btn.textContent = '🔑 Enter edit mode';
-  }
+  const bar = document.getElementById('mode-bar');
+  const lbl = document.getElementById('mode-label');
+  const btn = document.getElementById('mode-btn');
+  bar.classList.toggle('editing', editMode);
+  lbl.textContent = editMode ? '✏️ Edit mode' : '👁 View only';
+  btn.textContent = editMode ? '🔒 Lock'      : '🔑 Enter edit mode';
   renderAll();
 }
 
-window.handleModeBtn = () => {
-  if (editMode) {
-    setEditMode(false);
-  } else {
-    openPwModal();
-  }
-};
+window.handleModeBtn = () => editMode ? setEditMode(false) : openPwModal();
 
-// ── Password modal ────────────────────────────────────────────────────────────
+// ── Password ──────────────────────────────────────────────────────────────────
 window.openPwModal = () => {
   document.getElementById('pw-overlay').classList.remove('hidden');
   document.getElementById('pwInput').value = '';
   document.getElementById('pw-error').style.display = 'none';
   setTimeout(() => document.getElementById('pwInput').focus(), 50);
 };
-window.closePwModal = () => {
-  document.getElementById('pw-overlay').classList.add('hidden');
-};
+window.closePwModal = () => document.getElementById('pw-overlay').classList.add('hidden');
 window.checkPassword = () => {
-  const val = document.getElementById('pwInput').value;
-  if (val === EDIT_PASSWORD) {
-    closePwModal();
-    setEditMode(true);
+  if (document.getElementById('pwInput').value === EDIT_PASSWORD) {
+    closePwModal(); setEditMode(true);
   } else {
     document.getElementById('pw-error').style.display = 'block';
     document.getElementById('pwInput').value = '';
@@ -275,7 +304,54 @@ window.checkPassword = () => {
   }
 };
 
-// ── Cloudinary upload ─────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function setStatus(msg) { document.getElementById('status').textContent = msg; }
+function fmtDate(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+
+// ── History helpers ───────────────────────────────────────────────────────────
+function snapshotFor(a, label) {
+  return {
+    ts: Date.now(),
+    label,
+    data: { name: a.name, tg: a.tg||'', ig: a.ig||'', fb: a.fb||'', email: a.email||'', notes: a.notes||'', photos: [...(a.photos||[])] }
+  };
+}
+
+async function saveHistory(id, snapshot) {
+  const ref  = doc(db, 'artists', id);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const history = snap.data().history || [];
+  history.unshift(snapshot);
+  if (history.length > MAX_HISTORY) history.splice(MAX_HISTORY);
+  await updateDoc(ref, { history });
+}
+
+// ── Firestore listeners ───────────────────────────────────────────────────────
+onSnapshot(col, snap => {
+  artists = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  artists.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  renderAll();
+  setStatus('');
+});
+
+onSnapshot(trash, snap => {
+  trashItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  trashItems.sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
+  const count = trashItems.length;
+  const badge = document.getElementById('trash-badge');
+  badge.textContent = count;
+  badge.style.display = count ? '' : 'none';
+  if (currentTab === 'trash') renderTrash();
+});
+
+// ── Cloudinary ────────────────────────────────────────────────────────────────
 async function uploadToCloudinary(file) {
   const resized = await resizeImage(file, 900);
   const fd = new FormData();
@@ -289,52 +365,28 @@ async function uploadToCloudinary(file) {
 
 function resizeImage(file, maxPx) {
   return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
+    const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => {
       const scale = Math.min(1, maxPx / Math.max(img.width, img.height));
-      const w = Math.round(img.width * scale);
-      const h = Math.round(img.height * scale);
-      const canvas = document.createElement('canvas');
-      canvas.width = w; canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
       URL.revokeObjectURL(url);
-      canvas.toBlob(b => resolve(b), 'image/jpeg', 0.82);
+      c.toBlob(b => resolve(b), 'image/jpeg', 0.82);
     };
-    img.onerror = reject;
-    img.src = url;
+    img.onerror = reject; img.src = url;
   });
 }
 
-// ── Firestore state ───────────────────────────────────────────────────────────
-let artists = [];
-
-onSnapshot(col, snap => {
-  artists = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-  artists.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  renderAll();
-  setStatus('');
-});
-
-function setStatus(msg) { document.getElementById('status').textContent = msg; }
-function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
-function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-
-// ── Add artist modal ──────────────────────────────────────────────────────────
-window.openModal  = () => {
-  document.getElementById('overlay').classList.remove('hidden');
-  document.getElementById('mName').focus();
-};
+// ── Add artist ────────────────────────────────────────────────────────────────
+window.openModal  = () => { document.getElementById('overlay').classList.remove('hidden'); document.getElementById('mName').focus(); };
 window.closeModal = () => {
   document.getElementById('overlay').classList.add('hidden');
   ['mName','mTg','mIg','mFb','mEmail','mNotes'].forEach(id => document.getElementById(id).value = '');
 };
-document.getElementById('overlay').addEventListener('click', e => {
-  if (e.target.id === 'overlay') window.closeModal();
-});
-document.getElementById('pw-overlay').addEventListener('click', e => {
-  if (e.target.id === 'pw-overlay') window.closePwModal();
-});
+document.getElementById('overlay').addEventListener('click',    e => { if (e.target.id === 'overlay')    window.closeModal(); });
+document.getElementById('pw-overlay').addEventListener('click', e => { if (e.target.id === 'pw-overlay') window.closePwModal(); });
 
 window.addArtist = async () => {
   if (!editMode) return;
@@ -342,28 +394,36 @@ window.addArtist = async () => {
   if (!name) return document.getElementById('mName').focus();
   const maxOrder = artists.reduce((m, a) => Math.max(m, a.order ?? 0), 0);
   await setDoc(doc(db, 'artists', uid()), {
-    name,
-    tg:    document.getElementById('mTg').value.trim().replace(/^@/,''),
-    ig:    document.getElementById('mIg').value.trim().replace(/^@/,''),
-    fb:    document.getElementById('mFb').value.trim().replace(/^@/,''),
+    name, order: maxOrder + 1, photos: [], history: [],
+    tg: document.getElementById('mTg').value.trim().replace(/^@/,''),
+    ig: document.getElementById('mIg').value.trim().replace(/^@/,''),
+    fb: document.getElementById('mFb').value.trim().replace(/^@/,''),
     email: document.getElementById('mEmail').value.trim(),
     notes: document.getElementById('mNotes').value.trim(),
-    photos: [],
-    order: maxOrder + 1
   });
   window.closeModal();
 };
 
-// ── Field updates ─────────────────────────────────────────────────────────────
+// ── Update field (with history) ───────────────────────────────────────────────
 window.updateField = async (id, field, val) => {
   if (!editMode) return;
+  const a = artists.find(x => x.id === id);
+  if (!a) return;
+  const snap = snapshotFor(a, `Changed ${field}`);
   await updateDoc(doc(db, 'artists', id), { [field]: val.replace(/^@/,'') });
-};
-window.updateEmail = async (id, val) => {
-  if (!editMode) return;
-  await updateDoc(doc(db, 'artists', id), { email: val });
+  await saveHistory(id, snap);
 };
 
+window.updateEmail = async (id, val) => {
+  if (!editMode) return;
+  const a = artists.find(x => x.id === id);
+  if (!a) return;
+  const snap = snapshotFor(a, 'Changed email');
+  await updateDoc(doc(db, 'artists', id), { email: val });
+  await saveHistory(id, snap);
+};
+
+// ── Notes ─────────────────────────────────────────────────────────────────────
 window.editNotes = (el) => {
   if (!editMode) return;
   const ta = el.nextElementSibling;
@@ -372,7 +432,12 @@ window.editNotes = (el) => {
   ta.focus();
 };
 window.saveNotes = async (ta, id) => {
-  await updateDoc(doc(db, 'artists', id), { notes: ta.value });
+  const a = artists.find(x => x.id === id);
+  if (a) {
+    const snap = snapshotFor(a, 'Edited notes');
+    await updateDoc(doc(db, 'artists', id), { notes: ta.value });
+    await saveHistory(id, snap);
+  }
   const disp = ta.previousElementSibling;
   disp.textContent = ta.value || 'click to add notes…';
   disp.className = 'notes-display' + (ta.value ? '' : ' empty');
@@ -380,15 +445,37 @@ window.saveNotes = async (ta, id) => {
   ta.style.display = 'none';
 };
 
+// ── Delete → Trash ────────────────────────────────────────────────────────────
 window.deleteArtist = async (id) => {
   if (!editMode) return;
-  if (!confirm('Remove artist?')) return;
+  if (!confirm('Move to trash?')) return;
+  const a = artists.find(x => x.id === id);
+  if (!a) return;
+  // Copy to trash
+  await setDoc(doc(db, 'artists_trash', id), { ...a, deletedAt: Date.now() });
   await deleteDoc(doc(db, 'artists', id));
+};
+
+// ── Restore from trash ────────────────────────────────────────────────────────
+window.restoreArtist = async (id) => {
+  if (!editMode) return;
+  const item = trashItems.find(x => x.id === id);
+  if (!item) return;
+  const { deletedAt, ...data } = item;
+  const maxOrder = artists.reduce((m, a) => Math.max(m, a.order ?? 0), 0);
+  await setDoc(doc(db, 'artists', id), { ...data, order: maxOrder + 1 });
+  await deleteDoc(doc(db, 'artists_trash', id));
+  showTab('artists');
+};
+
+window.permanentDelete = async (id) => {
+  if (!editMode) return;
+  if (!confirm('Permanently delete? This cannot be undone.')) return;
+  await deleteDoc(doc(db, 'artists_trash', id));
 };
 
 // ── Photos ────────────────────────────────────────────────────────────────────
 let _inp = null;
-
 window.addPhoto = (artistId) => {
   if (!editMode) return;
   if (_inp) { try { document.body.removeChild(_inp); } catch(e){} }
@@ -403,20 +490,17 @@ window.addPhoto = (artistId) => {
     if (!files.length) { document.body.removeChild(inp); return; }
     const a = artists.find(x => x.id === artistId);
     if (!a) { document.body.removeChild(inp); return; }
-
     setStatus(`Uploading ${files.length} photo${files.length > 1 ? 's' : ''}…`);
     try {
+      const snap = snapshotFor(a, `Added ${files.length} photo${files.length>1?'s':''}`);
       const urls = await Promise.all(files.map(f => uploadToCloudinary(f)));
       await updateDoc(doc(db, 'artists', artistId), { photos: [...(a.photos||[]), ...urls] });
+      await saveHistory(artistId, snap);
       setStatus('');
-    } catch(err) {
-      setStatus('');
-      alert('Upload error: ' + err.message);
-    }
+    } catch(err) { setStatus(''); alert('Upload error: ' + err.message); }
     try { document.body.removeChild(inp); } catch(e){}
     _inp = null;
   });
-
   setTimeout(() => inp.click(), 10);
 };
 
@@ -424,21 +508,33 @@ window.removePhoto = async (artistId, idx) => {
   if (!editMode) return;
   const a = artists.find(x => x.id === artistId);
   if (!a) return;
+  const snap = snapshotFor(a, 'Removed photo');
   const photos = [...(a.photos||[])];
   photos.splice(idx, 1);
   await updateDoc(doc(db, 'artists', artistId), { photos });
+  await saveHistory(artistId, snap);
 };
 
-// ── Lightbox ──────────────────────────────────────────────────────────────────
-window.openLightbox = (src) => {
-  document.getElementById('lbImg').src = src;
-  document.getElementById('lightbox').classList.remove('hidden');
+// ── History panel ─────────────────────────────────────────────────────────────
+window.toggleHistory = (id) => {
+  const panel = document.querySelector(`[data-id="${id}"] .history-panel`);
+  if (panel) panel.classList.toggle('open');
 };
-window.closeLightbox = () => document.getElementById('lightbox').classList.add('hidden');
 
-// ── Drag & drop reorder ───────────────────────────────────────────────────────
+window.restoreVersion = async (id, idx) => {
+  if (!editMode) return;
+  const a = artists.find(x => x.id === id);
+  if (!a) return;
+  const version = (a.history || [])[idx];
+  if (!version) return;
+  if (!confirm(`Restore to version from ${fmtDate(version.ts)}?`)) return;
+  const currentSnap = snapshotFor(a, 'Before restore');
+  await updateDoc(doc(db, 'artists', id), { ...version.data });
+  await saveHistory(id, currentSnap);
+};
+
+// ── Drag & drop ───────────────────────────────────────────────────────────────
 let dragId = null;
-
 window.onDragStart = (e, id) => {
   if (!editMode) return;
   if (['INPUT','TEXTAREA','BUTTON','A'].includes(e.target.tagName)) { e.preventDefault(); return; }
@@ -469,24 +565,21 @@ window.onDrop = async (e, targetId) => {
   await Promise.all(reordered.map((a, i) => updateDoc(doc(db, 'artists', a.id), { order: i })));
 };
 
-// ── Build HTML ────────────────────────────────────────────────────────────────
+// ── Lightbox ──────────────────────────────────────────────────────────────────
+window.openLightbox = (src) => { document.getElementById('lbImg').src = src; document.getElementById('lightbox').classList.remove('hidden'); };
+window.closeLightbox = () => document.getElementById('lightbox').classList.add('hidden');
+
+// ── Build card HTML ───────────────────────────────────────────────────────────
 function buildPhotos(a) {
   const imgs = (a.photos||[]).map((p, idx) => `
     <div class="photo-wrap">
       <img src="${esc(p)}" onclick="openLightbox(this.getAttribute('src'))" />
       ${editMode ? `<button class="rm-photo" onclick="removePhoto('${a.id}',${idx})">x</button>` : ''}
     </div>`).join('');
-
-  const addBtn = editMode
-    ? `<button class="add-photo-btn" onclick="addPhoto('${a.id}')">${(a.photos||[]).length ? '+ photo' : '+ add photos'}</button>`
-    : '';
-
+  const addBtn = editMode ? `<button class="add-photo-btn" onclick="addPhoto('${a.id}')">${(a.photos||[]).length ? '+ photo' : '+ add photos'}</button>` : '';
   const inner = (a.photos||[]).length
     ? imgs + addBtn
-    : editMode
-      ? `<span class="no-photos">No photos &nbsp; ${addBtn}</span>`
-      : `<span class="no-photos">No photos</span>`;
-
+    : editMode ? `<span class="no-photos">No photos &nbsp; ${addBtn}</span>` : `<span class="no-photos">No photos</span>`;
   return `<div class="photos-row">${inner}</div>`;
 }
 
@@ -499,6 +592,18 @@ function buildContacts(a) {
   return h;
 }
 
+function buildHistory(a) {
+  const history = a.history || [];
+  if (!history.length) return `<div class="history-panel"><h4>History</h4><span style="font-size:11px;color:#aaa">No history yet</span></div>`;
+  const items = history.map((h, idx) => `
+    <div class="history-item">
+      <span class="history-time">${fmtDate(h.ts)}</span>
+      <span class="history-summary">${esc(h.label)}</span>
+      ${editMode ? `<button class="history-restore" onclick="restoreVersion('${a.id}',${idx})">Restore</button>` : ''}
+    </div>`).join('');
+  return `<div class="history-panel"><h4>History (last ${history.length})</h4>${items}</div>`;
+}
+
 function buildCard(a) {
   return `<div class="card" data-id="${a.id}"
     draggable="${editMode}"
@@ -508,41 +613,33 @@ function buildCard(a) {
     ondrop="onDrop(event,'${a.id}')">
 
     <div class="card-header">
-      ${editMode ? `<span class="drag-dots" title="Drag to reorder">⠿⠿</span>` : ''}
+      ${editMode ? `<span class="drag-dots">⠿⠿</span>` : ''}
       <input class="name-input" value="${esc(a.name)}" placeholder="Name"
         ${editMode ? `onchange="updateField('${a.id}','name',this.value)"` : 'readonly'} />
-      ${editMode ? `<button class="del-btn" onclick="deleteArtist('${a.id}')">remove</button>` : ''}
+      <button class="history-btn" onclick="toggleHistory('${a.id}')">⏱ History</button>
+      ${editMode ? `<button class="del-btn" onclick="deleteArtist('${a.id}')">🗑 Trash</button>` : ''}
     </div>
 
     ${buildPhotos(a)}
-
     <div class="contacts">${buildContacts(a)}</div>
 
     ${editMode ? `<div class="fields">
-      <label>TG</label>
-      <input value="${esc(a.tg||'')}" placeholder="telegram"
-        onchange="updateField('${a.id}','tg',this.value)" />
-      <label>IG</label>
-      <input value="${esc(a.ig||'')}" placeholder="instagram"
-        onchange="updateField('${a.id}','ig',this.value)" />
-      <label>FB</label>
-      <input value="${esc(a.fb||'')}" placeholder="facebook"
-        onchange="updateField('${a.id}','fb',this.value)" />
-      <label>Email</label>
-      <input value="${esc(a.email||'')}" placeholder="email" type="email"
-        onchange="updateEmail('${a.id}',this.value)" />
+      <label>TG</label><input value="${esc(a.tg||'')}" placeholder="telegram" onchange="updateField('${a.id}','tg',this.value)" />
+      <label>IG</label><input value="${esc(a.ig||'')}" placeholder="instagram" onchange="updateField('${a.id}','ig',this.value)" />
+      <label>FB</label><input value="${esc(a.fb||'')}" placeholder="facebook" onchange="updateField('${a.id}','fb',this.value)" />
+      <label>Email</label><input value="${esc(a.email||'')}" placeholder="email" type="email" onchange="updateEmail('${a.id}',this.value)" />
     </div>` : ''}
 
     <div class="notes-wrap">
-      <div class="notes-display${a.notes ? '' : ' empty'}${editMode ? '' : ' ro'}"
-        onclick="editNotes(this)">${esc(a.notes) || (editMode ? 'click to add notes…' : '')}</div>
-      ${editMode ? `<textarea class="notes-edit"
-        onblur="saveNotes(this,'${a.id}')">${esc(a.notes||'')}</textarea>` : ''}
+      <div class="notes-display${a.notes ? '' : ' empty'}${editMode ? '' : ' ro'}" onclick="editNotes(this)">${esc(a.notes) || (editMode ? 'click to add notes…' : '')}</div>
+      ${editMode ? `<textarea class="notes-edit" onblur="saveNotes(this,'${a.id}')">${esc(a.notes||'')}</textarea>` : ''}
     </div>
+
+    ${buildHistory(a)}
   </div>`;
 }
 
-// ── Render ────────────────────────────────────────────────────────────────────
+// ── Render artists ────────────────────────────────────────────────────────────
 window.renderAll = () => {
   const q = document.getElementById('searchInput').value.toLowerCase();
   const list = artists.filter(a =>
@@ -553,24 +650,49 @@ window.renderAll = () => {
     (a.email||'').toLowerCase().includes(q)
   );
 
-  // Show/hide Add button
-  const addBtn = document.getElementById('topbar').querySelector('.btn-primary');
-  if (addBtn) addBtn.remove();
+  // Add Artist button
+  const existing = document.getElementById('topbar').querySelector('.btn-add');
+  if (existing) existing.remove();
   if (editMode) {
     const btn = document.createElement('button');
-    btn.className = 'btn-primary';
+    btn.className = 'btn-primary btn-add';
     btn.textContent = '+ Add Artist';
     btn.onclick = window.openModal;
     document.getElementById('topbar').appendChild(btn);
   }
 
   const grid = document.getElementById('grid');
-  if (!list.length) {
-    grid.innerHTML = `<div class="empty-state">${artists.length ? 'No results.' : 'No artists yet.'}</div>`;
+  grid.innerHTML = list.length
+    ? list.map(buildCard).join('')
+    : `<div class="empty-state">${artists.length ? 'No results.' : 'No artists yet.'}</div>`;
+};
+
+// ── Render trash ──────────────────────────────────────────────────────────────
+function renderTrash() {
+  const tg = document.getElementById('trash-grid');
+  if (!trashItems.length) {
+    tg.innerHTML = `<div class="empty-state">Trash is empty.</div>`;
     return;
   }
-  grid.innerHTML = list.map(buildCard).join('');
-};
+  tg.innerHTML = trashItems.map(a => `
+    <div class="card trash-card" data-id="${a.id}">
+      <div class="card-header">
+        <input class="name-input" value="${esc(a.name)}" readonly />
+      </div>
+      ${(a.photos||[]).length ? `<div class="photos-row">${(a.photos||[]).map(p => `
+        <div class="photo-wrap"><img src="${esc(p)}" onclick="openLightbox(this.getAttribute('src'))" /></div>`).join('')}
+      </div>` : ''}
+      <div class="contacts">${buildContacts(a)}</div>
+      ${a.notes ? `<div class="notes-wrap"><div class="notes-display ro">${esc(a.notes)}</div></div>` : ''}
+      <div class="trash-footer">
+        <span class="trash-date">Deleted ${fmtDate(a.deletedAt)}</span>
+        ${editMode ? `
+          <button class="btn-restore btn-small" onclick="restoreArtist('${a.id}')">↩ Restore</button>
+          <button class="btn-warn btn-small" onclick="permanentDelete('${a.id}')">Delete forever</button>
+        ` : ''}
+      </div>
+    </div>`).join('');
+}
 
 // ── Keyboard ──────────────────────────────────────────────────────────────────
 document.addEventListener('keydown', e => {
