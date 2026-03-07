@@ -180,6 +180,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 <div id="mode-bar">
   <span id="mode-label">👁 View only</span>
   <button class="btn-small" id="mode-btn" onclick="handleModeBtn()">🔑 Enter edit mode</button>
+  <button class="btn-small" onclick="exportJSON()">💾 Export JSON</button>
 </div>
 
 <div id="tabs">
@@ -700,6 +701,15 @@ document.addEventListener('keydown', e => {
 });
 
 setStatus('Connecting…');
+
+window.exportJSON = () => {
+  const data = { artists, trash: trashItems, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `exhibition-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+};
 </script>
 </body>
 </html>
